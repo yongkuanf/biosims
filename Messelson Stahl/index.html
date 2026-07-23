@@ -199,20 +199,30 @@
   .helix-svg{display:block; filter:drop-shadow(0 0 3px rgba(0,0,0,.25));}
 
   /* tube */
+  .tube-section{margin-top:10px;}
+  .tube-caption{
+    text-align:center;
+    font-family:var(--mono);
+    font-size:9.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    margin-bottom:4px;
+  }
   .tube-wrap{
-    margin-top:8px;
     display:flex;
     justify-content:center;
   }
-  .tube-labels{
-    display:flex;
-    justify-content:space-between;
+  .tube-side-label{
+    text-align:center;
     font-family:var(--mono);
-    font-size:9px;
+    font-size:9.5px;
     color:var(--text-faint);
     width:74px;
-    margin:0 auto 2px;
+    margin:2px auto;
   }
+  .tube-side-label.top{color:var(--light-n);}
+  .tube-side-label.bottom{color:var(--heavy-n);}
 
   /* quiz panel */
   .quiz-panel{
@@ -636,21 +646,34 @@ function renderGrid(){
       });
       col.appendChild(stage);
 
+      const tubeSection = document.createElement('div');
+      tubeSection.className = 'tube-section';
+
+      const caption = document.createElement('div');
+      caption.className = 'tube-caption';
+      caption.textContent = 'Bands after centrifugation';
+      tubeSection.appendChild(caption);
+
+      const topLabel = document.createElement('div');
+      topLabel.className = 'tube-side-label top';
+      topLabel.textContent = '14N — light';
+      tubeSection.appendChild(topLabel);
+
       const tubeWrap = document.createElement('div');
       tubeWrap.className = 'tube-wrap';
-      const labels = document.createElement('div');
-      // placeholder to keep column height consistent; labels rendered once below tube via title attr
       const tubeHost = document.createElement('div');
       tubeWrap.appendChild(tubeHost);
-      col.appendChild(tubeWrap);
+      tubeSection.appendChild(tubeWrap);
+
+      const bottomLabel = document.createElement('div');
+      bottomLabel.className = 'tube-side-label bottom';
+      bottomLabel.textContent = '15N — heavy';
+      tubeSection.appendChild(bottomLabel);
+
+      col.appendChild(tubeSection);
 
       const bands = bandsFromMolecules(molecules);
       renderTube(tubeHost, bands);
-
-      const capt = document.createElement('div');
-      capt.className = 'tube-labels';
-      capt.innerHTML = `<span>light</span><span>heavy</span>`;
-      col.appendChild(capt);
     }
     grid.appendChild(col);
   }
