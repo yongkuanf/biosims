@@ -1,275 +1,44 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <style>
-        .container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 20px;
-            text-align: center;
-        }
-
-        .individuals-container {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 16px;
-            margin: 20px 0;
-        }
-
-        .individual {
-            width: 100px;
-            height: 140px;
-            border: 2px solid #ccc;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.2s;
-            font-weight: bold;
-            font-size: 1.2em;
-        }
-
-        .individual:hover {
-            transform: scale(1.05);
-        }
-
-        .button {
-            padding: 10px 20px;
-            font-size: 16px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            background-color: #3b82f6;
-            color: white;
-            margin: 10px;
-        }
-
-        .button:hover {
-            background-color: #2563eb;
-        }
-
-        .button.restart {
-            background-color: #22c55e;
-        }
-
-        .button.restart:hover {
-            background-color: #16a34a;
-        }
-
-        .alert {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background-color: #fee2e2;
-            padding: 15px;
-            border-radius: 4px;
-            display: none;
-            animation: fadeIn 0.3s;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .stats {
-            margin: 20px 0;
-            font-size: 1.2em;
-        }
-
-        .instructions {
-            margin: 20px 0;
-            font-size: 1.2em;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>Heterozygote Protection Simulation</h1>
-        <div class="stats" id="frequencies"></div>
-        <div id="button-container">
-            <button class="button" id="start-button">Start Simulation</button>
-            <button class="button restart" id="restart-button">Restart Simulation</button>
-        </div>
-        <div class="individuals-container" id="individuals"></div>
-        <div class="instructions" id="instructions"></div>
-        <div class="alert" id="alert">Black individuals are not selected against!</div>
-    </div>
-
-    <script>
-        class HeterozygoteSimulation {
-            constructor() {
-                this.individuals = [];
-                this.showGenotype = true;
-                this.gameStarted = false;
-                this.gameComplete = false;
-
-                this.individualsContainer = document.getElementById('individuals');
-                this.buttonContainer = document.getElementById('button-container');
-                this.frequenciesDisplay = document.getElementById('frequencies');
-                this.alert = document.getElementById('alert');
-                this.instructions = document.getElementById('instructions');
-
-                this.init();
-                this.setupEventListeners();
-            }
-
-            init() {
-                this.generatePopulation();
-                this.renderIndividuals();
-                this.updateFrequencies();
-            }
-
-            generatePopulation() {
-                const numAA = Math.floor(Math.random() * 5) + 3;
-                const numAa = Math.floor(Math.random() * 5) + 3;
-                const numaa = Math.floor(Math.random() * 5) + 3;
-
-                this.individuals = [
-                    ...Array(numAA).fill().map(() => ({ genotype: 'AA', active: true })),
-                    ...Array(numAa).fill().map(() => ({ genotype: 'Aa', active: true })),
-                    ...Array(numaa).fill().map(() => ({ genotype: 'aa', active: true }))
-                ];
-            }
-
-            shuffleArray(array) {
-                const newArray = [...array];
-                for (let i = newArray.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-                }
-                return newArray;
-            }
-
-            calculateAlleleFrequencies() {
-                const activeIndividuals = this.individuals.filter(ind => ind.active);
-                let countA = 0;
-                let counta = 0;
-
-                activeIndividuals.forEach(ind => {
-                    if (ind.genotype === 'AA') {
-                        countA += 2;
-                    } else if (ind.genotype === 'Aa') {
-                        countA += 1;
-                        counta += 1;
-                    } else {
-                        counta += 2;
-                    }
-                });
-
-                const total = countA + counta;
-                const freqA = (countA / total) || 0;
-                const freqa = (counta / total) || 0;
-
-                return {
-                    A: freqA.toFixed(3),
-                    a: freqa.toFixed(3),
-                    countA,
-                    counta
-                };
-            }
-
-            updateFrequencies() {
-                const frequencies = this.calculateAlleleFrequencies();
-                this.frequenciesDisplay.textContent =
-                    `Allele Frequencies: A = ${frequencies.A}, a = ${frequencies.a} ` +
-                    `(Counts: A = ${frequencies.countA}, a = ${frequencies.counta})`;
-            }
-
-            renderIndividuals() {
-                this.individualsContainer.innerHTML = '';
-                this.individuals.forEach((individual, index) => {
-                    if (!individual.active) return;
-
-                    const phenotype = individual.genotype === 'aa' ? 'white' : 'black';
-                    const card = document.createElement('div');
-                    card.className = 'individual';
-                    card.style.backgroundColor = this.showGenotype ? '#f3f4f6' :
-                        (phenotype === 'white' ? 'white' : 'black');
-
-                    if (this.showGenotype) {
-                        card.textContent = individual.genotype;
-                        card.style.color = 'black';
-                    } else {
-                        card.textContent = '';
-                    }
-
-                    card.addEventListener('click', () => this.handleIndividualClick(index));
-                    this.individualsContainer.appendChild(card);
-                });
-            }
-
-            handleIndividualClick(index) {
-                if (!this.gameStarted || this.gameComplete) return;
-
-                const individual = this.individuals[index];
-                if (!individual.active) return;
-
-                if (individual.genotype !== 'aa') {
-                    this.showAlert();
-                    return;
-                }
-
-                individual.active = false;
-                this.renderIndividuals();
-                this.updateFrequencies();
-
-                const remainingWhite = this.individuals.filter(
-                    ind => ind.active && ind.genotype === 'aa'
-                );
-
-                if (remainingWhite.length === 0) {
-                    this.showGenotype = true;
-                    this.gameComplete = true;
-                    this.renderIndividuals();
-                    this.showRestartMessage();
-                }
-            }
-
-            showAlert() {
-                this.alert.style.display = 'block';
-                setTimeout(() => {
-                    this.alert.style.display = 'none';
-                }, 2000);
-            }
-
-            setupEventListeners() {
-                document.getElementById('start-button').addEventListener('click', () => {
-                    if (this.gameStarted || this.gameComplete) return;
-
-                    this.individuals = this.shuffleArray(this.individuals);
-                    this.showGenotype = false;
-                    this.gameStarted = true;
-                    this.renderIndividuals();
-                    this.instructions.textContent =
-                        'Click on the white individuals (aa) to remove them from the population.';
-                });
-
-                document.getElementById('restart-button').addEventListener('click', () => {
-                    this.reset();
-                });
-            }
-
-            showRestartMessage() {
-                this.instructions.textContent = 'Simulation complete! Click "Restart Simulation" to try again.';
-            }
-
-            reset() {
-                this.individuals = [];
-                this.showGenotype = true;
-                this.gameStarted = false;
-                this.gameComplete = false;
-                this.init();
-                this.instructions.textContent = '';
-            }
-        }
-
-        // Initialize on load
-        window.addEventListener('load', () => {
-            new HeterozygoteSimulation();
-        });
-    </script>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hidden in plain sight · Heterozygote protection</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#233d36;background:#f3f1e9;--green:#235b49;--orange:#c6673b}*{box-sizing:border-box}body{margin:0}main{max-width:1240px;margin:auto;padding:32px 24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px}.eyebrow{text-transform:uppercase;letter-spacing:.17em;font-size:11px;font-weight:750;color:#637c6c}h1{font-family:Georgia,serif;font-size:clamp(30px,4vw,48px);font-weight:400;margin:8px 0}p{line-height:1.55}.subtitle{color:#637367;margin:8px 0 25px}button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #dd9855;outline-offset:4px}.btn{border:0;border-radius:10px;padding:12px 18px;background:var(--green);color:white;font-weight:650}.btn.secondary{background:#e6e9df;color:#244b3d}.btn:disabled{opacity:.45;cursor:default}.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px}.panel{background:#fffdf7;border:1px solid #dfdfd3;border-radius:18px;padding:20px}.stagebar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}.step{font-size:12px;padding:7px 12px;border-radius:20px;background:#e9ece3;color:#667469}.step.current{background:#235b49;color:white}.habitat{position:relative;isolation:isolate;min-height:420px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-content:space-around;gap:4px;padding:25px 15px;border-radius:13px;background:radial-gradient(ellipse at 18% 20%,#49534a 0,transparent 32%),radial-gradient(ellipse at 80% 85%,#474b40 0,transparent 30%),#303c35;overflow:hidden}.habitat:before{content:'';position:absolute;inset:0;z-index:-1;opacity:.23;background-image:radial-gradient(#aeb598 1px,transparent 1px);background-size:23px 29px}.mouse{border:0;background:transparent;padding:2px;position:relative;min-height:65px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;transition:transform .15s}.mouse:hover{transform:translateY(-3px);background:#ffffff0c}.mouse svg{width:100%;max-width:76px;overflow:visible;filter:drop-shadow(2px 4px 2px #0005)}.badge{background:#f3f1df;color:#243e33;border-radius:5px;font-size:11px;padding:1px 6px;margin-top:-3px}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}.message{min-height:75px;margin:14px 0 0;color:#485d50;font-size:14px}.metricline{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0}.big{font-size:30px;font-family:Georgia,serif}.divider{border-top:1px solid #e5e4d8;margin:18px 0}.frequency{display:flex;height:12px;border-radius:10px;overflow:hidden;background:#ddd;margin:10px 0}.frequency span:first-child{background:#235b49}.frequency span:last-child{background:#c6673b}.legend{display:flex;justify-content:space-between;font-size:13px}.small{font-size:12px;color:#6a786b;line-height:1.5}h2{font-size:16px;margin:0 0 12px}h3{font-size:13px;margin:15px 0 8px}.chart{margin-top:22px}#chart{width:100%;height:auto;display:block}.chart-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.chart-head h2{margin:0}.key{font-size:12px;color:#637367}.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 9px}.note{padding:13px;background:#eef1e6;border-radius:10px;font-size:13px;line-height:1.5}details{margin-top:20px;color:#5b6b5e;font-size:13px}summary{cursor:pointer;font-weight:650}.toast{min-height:22px;font-size:13px;color:#a24c2f}label{font-size:13px;display:flex;align-items:center;gap:7px}footer{font-size:12px;color:#7b8577;margin-top:22px}@media(max-width:850px){.layout{grid-template-columns:1fr}.dashboard{display:grid;grid-template-columns:1fr 1fr;gap:20px}.dashboard .divider{display:none}.habitat{min-height:390px}}@media(max-width:520px){main{padding:20px 12px}header{align-items:flex-start}.habitat{grid-template-columns:repeat(5,minmax(0,1fr));min-height:590px;padding:12px 8px}.panel{padding:14px}.dashboard{display:block}.chart-head{display:block}.key{margin-top:8px}.mouse{min-height:60px}}
+.checkpoint{margin-top:18px;padding:18px;border:2px solid #c7a56a;border-radius:12px;background:#faf4e6}.checkpoint[hidden]{display:none}.answers{display:grid;gap:9px;margin:14px 0}.answer{display:block;padding:10px;border:1px solid #d8d4c4;border-radius:8px;line-height:1.45}.answer:has(input:checked){background:#e5eddf;border-color:#235b49}#feedback{line-height:1.5;font-size:14px}button.mouse:disabled{cursor:default}.fur-guide{background:#eef1e6;border:1px solid #d8dfcc;border-radius:12px;padding:16px 18px;margin-bottom:16px}.fur-guide h2{margin:0 0 8px}.fur-guide p{font-size:14px;margin:0 0 12px}.fur-genotypes{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px}.fur-genotypes span{white-space:nowrap}</style></head><body><main>
+<header><div><div class="eyebrow">Evolution lab / interactive investigation</div><h1>Hidden in plain sight</h1></div><button class="btn secondary" id="reset">Start over</button></header>
+<p class="subtitle">Can selecting against white fur remove its allele from a population?</p>
+<div class="layout"><section class="panel"><div class="stagebar"><span class="step" id="step1">1 · Select</span><span class="step" id="step2">2 · Investigate</span><span class="step" id="step3">3 · Reproduce</span></div><section class="fur-guide" aria-labelledby="fur-guide-title"><h2 id="fur-guide-title">Fur colour in this simulation</h2><p><strong>A</strong> is the <strong>dominant allele for black fur</strong>; <strong>a</strong> is the <strong>recessive allele for white fur</strong>.</p><div class="fur-genotypes"><span><strong>AA</strong> → black</span><span><strong>Aa</strong> → black</span><span><strong>aa</strong> → white</span></div></section><div class="habitat" id="habitat" aria-label="Mouse population"></div><div class="actions"><button class="btn" id="action"></button><label><input type="checkbox" id="genotypes">Show genotypes</label></div><section class="checkpoint" id="checkpoint" hidden aria-labelledby="question" tabindex="-1"><div class="eyebrow">Pause &amp; explain</div><h2 id="question">Why have white mice appeared again?</h2><p class="small">All white mice in the previous generation were removed. Choose the best explanation.</p><fieldset style="border:0;padding:0;margin:0"><legend class="small">Select one answer</legend><div class="answers"><label class="answer"><input type="radio" name="answer" value="mutation">A new mutation must have created the a allele.</label><label class="answer"><input type="radio" name="answer" value="inheritance">Two black Aa parents each passed on an a allele, producing aa offspring.</label><label class="answer"><input type="radio" name="answer" value="need">The mice developed white fur because they needed more variation.</label><label class="answer"><input type="radio" name="answer" value="dominance">The a allele became dominant in the new generation.</label></div></fieldset><button class="btn" id="check-answer">Check answer</button><p id="feedback" role="status"></p><button class="btn secondary" id="continue" hidden>Continue selection →</button></section><section class="checkpoint" id="final-checkpoint" hidden aria-labelledby="final-question" tabindex="-1"><div class="eyebrow">Final checkpoint · genetic variation</div><h2 id="final-question">Why can both A and a alleles remain in the population, even after repeated selection against white mice?</h2><fieldset style="border:0;padding:0;margin:0"><legend class="small">Choose the best explanation.</legend><div class="answers"><label class="answer"><input type="radio" name="final-answer" value="new">Black mice carry only A alleles, but reproduction creates new a alleles.</label><label class="answer"><input type="radio" name="final-answer" value="protection">Black Aa mice survive selection and can pass either A or a to their offspring.</label><label class="answer"><input type="radio" name="final-answer" value="removal">Selection against white mice also removes a from black Aa mice.</label><label class="answer"><input type="radio" name="final-answer" value="dominant">The a allele becomes dominant after several generations.</label></div></fieldset><button class="btn" id="check-final">Check answer</button><p id="final-feedback" role="status"></p></section><p class="message" id="message" aria-live="polite"></p><div class="toast" id="toast" role="status"></div></section>
+<aside class="panel dashboard"><div><div class="eyebrow">Population monitor</div><div class="metricline"><span>Generation</span><strong class="big" id="generation"></strong></div><div class="metricline"><span>Living mice</span><strong id="population"></strong></div><div class="metricline"><span>White mice remaining</span><strong id="white"></strong></div><div class="metricline"><span>Removed this round</span><strong id="removed"></strong></div></div><div><div class="divider"></div><h2>Allele frequencies</h2><div class="legend"><span><b>A</b> · <span id="freqA"></span></span><span><b>a</b> · <span id="freqa"></span></span></div><div class="frequency"><span id="barA"></span><span id="bara"></span></div><p class="small" id="counts"></p><label><input type="checkbox" id="hide">Hide allele data during selection</label><div class="divider"></div><h3>Our model</h3><p class="small">A is dominant: AA and Aa mice have black fur. Only aa mice have white fur.</p><div class="note" id="finding">You are the predator. White mice stand out against this dark woodland floor.</div></div></aside></div>
+<section class="panel chart"><div class="chart-head"><h2>Track the alleles</h2><div class="key"><span class="swatch" style="background:#235b49"></span>A <span class="swatch" style="background:#c6673b"></span>a · ○ before selection / final offspring · ● after selection</div></div><svg id="chart" viewBox="0 0 1050 220" role="img" aria-label="Allele frequency over generations"></svg><p class="small">Each round records the population before and after selection. Reproduction creates the next generation; chance can also change allele frequencies.</p></section>
+<details><summary>About this simulation</summary><p>After five rounds of selection, the survivors produce a final generation (generation 6). Selection then stops and a final MCQ explores how heterozygote protection helps maintain genetic variation. A checkpoint pauses selection the first time white offspring reappear, usually in generation 2. Reproduction remains random, so the checkpoint may occur later or not at all in a run.</p><p>This simplified model starts with 40 mice: 10 AA, 20 Aa and 10 aa. Only white mice are selected against. There is no mutation or migration.</p><p>For each of 40 offspring, two distinct surviving parents are sampled at random, with replacement between offspring. Each parent contributes one randomly chosen allele. Parents can contribute to multiple offspring; the offspring replace the parent generation. Sexes are not modelled.</p><p>Aa × Aa can produce aa offspring, but white offspring are not guaranteed in any generation. In this finite population, the a allele can eventually be lost by chance. Heterozygote protection is not heterozygote advantage: AA and Aa have equal survival here. Real mouse coat colour can involve multiple genes.</p></details><footer>A classroom model of selection, dominance and inheritance. No installation or internet connection required.</footer>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id);
+let mice=[],generation=1,removed=0,phase='ready',history=[],revealed=false,checkpointDone=false,checkpointActive=false,finalAnswered=false;
+const MAX_GENERATIONS=5;
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+function frequencies(pop=mice){const A=pop.reduce((s,g)=>s+[...g].filter(x=>x==='A').length,0);return {A:A/(2*pop.length),a:1-A/(2*pop.length),countA:A,counta:2*pop.length-A};}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function offspring(parents){const i=Math.floor(Math.random()*parents.length);let j=Math.floor(Math.random()*(parents.length-1));if(j>=i)j++;const alleles=[pick(parents[i].split('')),pick(parents[j].split(''))];return alleles.includes('A')?(alleles.includes('a')?'Aa':'AA'):'aa';}
+function mouseSVG(g){const white=g==='aa',fur=white?'#f2eee2':'#18251f',edge=white?'#c7c6b7':'#819185';return `<svg viewBox="0 0 90 75" aria-hidden="true"><path d="M29 48 Q4 40 10 20 Q14 10 19 17" fill="none" stroke="#ad8f83" stroke-width="3" stroke-linecap="round"/><ellipse cx="49" cy="44" rx="26" ry="17" fill="${fur}" stroke="${edge}" stroke-width="1.2"/><ellipse cx="66" cy="31" rx="13" ry="12" fill="${fur}" stroke="${edge}"/><circle cx="57" cy="20" r="9" fill="${fur}" stroke="${edge}"/><circle cx="57" cy="20" r="5" fill="#bc9e96"/><circle cx="73" cy="23" r="7" fill="${fur}" stroke="${edge}"/><circle cx="73" cy="23" r="4" fill="#bc9e96"/><circle cx="72" cy="33" r="2.3" fill="${white?'#25382f':'#ebeadc'}"/><circle cx="80" cy="38" r="2.7" fill="#c5968c"/><path d="M76 40 l11 3 M76 40 l10 -1" stroke="#aeb9a8" stroke-width=".8"/><ellipse cx="39" cy="59" rx="6" ry="2.5" fill="#ad8f83"/><ellipse cx="65" cy="55" rx="5" ry="2.5" fill="#ad8f83"/></svg>`;}
+function record(stage){history.push({generation,stage,...frequencies()});}
+function selectionFinished(){phase='investigate';record('after');}
+function render(){const show=$('genotypes').checked;const container=$('habitat');container.innerHTML='';mice.forEach((g,i)=>{const b=document.createElement('button');b.className='mouse';b.disabled=checkpointActive||phase==='final';b.setAttribute('aria-label',`${g==='aa'?'White':'Black'} mouse${show?', genotype '+g:''}`);b.innerHTML=mouseSVG(g)+(show?`<span class="badge">${g}</span>`:'');b.onclick=()=>removeMouse(i);container.appendChild(b);});
+const white=mice.filter(g=>g==='aa').length,f=frequencies(),hidden=$('hide').checked&&(phase==='ready'||phase==='select');$('generation').textContent=generation>MAX_GENERATIONS?'6 · final offspring':`${generation} / ${MAX_GENERATIONS}`;$('population').textContent=mice.length;$('white').textContent=white;$('removed').textContent=removed;$('freqA').textContent=hidden?'—':f.A.toFixed(3);$('freqa').textContent=hidden?'—':f.a.toFixed(3);$('barA').style.width=hidden?'50%':f.A*100+'%';$('bara').style.width=hidden?'50%':f.a*100+'%';$('barA').parentElement.style.opacity=hidden?'.15':'1';$('counts').textContent=hidden?'Allele data will be revealed after selection.':`Allele copies: A = ${f.countA} · a = ${f.counta} (total ${2*mice.length})`;
+['step1','step2','step3'].forEach((id,i)=>$(id).classList.toggle('current',i===(phase==='ready'||phase==='select'?0:revealed?2:1)));
+$('action').disabled=phase==='select';$('action').textContent=phase==='ready'?'Begin selection':phase==='select'?'Remove all white mice':!revealed?'Reveal survivors':'Next generation →';
+$('message').textContent=phase==='ready'?'Look at the population. Begin selection, then click each white mouse to remove it.':phase==='select'?'Select against white fur: click the white mice. Black mice survive, regardless of their genotype.':!revealed?'No white mice remain. Has the a allele disappeared? Reveal the survivors to investigate.':f.counta===0?'The a allele has been lost. Without mutation or migration, white offspring cannot appear again. Start over to investigate another run.':`The a allele remains in ${mice.filter(g=>g==='Aa').length} black heterozygotes. Predict whether white offspring will appear, then create the next generation.`;
+$('finding').textContent=phase==='ready'||phase==='select'?'You are the predator. White mice stand out against this dark woodland floor.':!revealed?'Before revealing: does removing a phenotype also remove its allele?':f.counta===0?'Chance and selection have removed all copies of a in this run.':'A masks the effect of a in Aa mice. These survivors can pass a to their offspring.';
+if(phase==='investigate'&&revealed&&generation===MAX_GENERATIONS){$('action').textContent='Produce final offspring →';$('message').textContent='Five rounds of selection complete. Predict whether white mice will reappear, then produce one final generation. No further selection will occur.';}
+$('final-checkpoint').hidden=phase!=='final';
+if(phase==='final'){$('action').disabled=true;$('action').textContent=finalAnswered?'Investigation complete':'Answer the final checkpoint';$('message').textContent=white>0?`Generation 6: ${white} white offspring appeared after five rounds of selection. Selection has stopped. Complete the final checkpoint.`:f.counta>0?'Generation 6: no white offspring appeared this time, but a remains in black Aa mice. Random inheritance does not guarantee white offspring. Selection has stopped.':'Generation 6: the a allele has been lost in this run, so no white offspring appeared. Selection has stopped. The final question asks how heterozygote protection can help alleles persist.';$('finding').textContent=finalAnswered?'Heterozygote protection helps maintain genetic variation: a can persist in surviving Aa mice. It does not guarantee persistence in every run.':'Compare the final offspring with the allele-frequency graph. Can an allele persist without its recessive phenotype being visible?';}
+$('checkpoint').hidden=!checkpointActive;
+if(checkpointActive){$('action').disabled=true;$('genotypes').disabled=true;$('message').textContent='White offspring have appeared. Complete the checkpoint before continuing selection.';}else{$('genotypes').disabled=false;}
+drawChart(hidden);}
+function removeMouse(i){if(phase!=='select'||checkpointActive)return;if(mice[i]!=='aa'){$('toast').textContent='This black mouse survives: selection acts on its phenotype.';return;}mice.splice(i,1);removed++;$('toast').textContent='';if(!mice.includes('aa'))selectionFinished();render();}
+function drawChart(hidden){const svg=$('chart'),visible=history.filter(h=>!hidden||h.generation<generation),max=MAX_GENERATIONS+1,x=g=>55+(g-1)*950/(max-1),y=f=>175-f*140;let s='';[0,.25,.5,.75,1].forEach(v=>{s+=`<line x1="55" x2="1005" y1="${y(v)}" y2="${y(v)}" stroke="#e5e7dd"/><text x="40" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#738071">${v.toFixed(2)}</text>`;});for(let g=1;g<=max;g++){if(max>15&&g%Math.ceil(max/12)!==0&&g!==1&&g!==max)continue;s+=`<text x="${x(g)}" y="198" text-anchor="middle" font-size="11" fill="#738071">${g}</text>`;}s+='<text x="530" y="217" text-anchor="middle" font-size="11" fill="#738071">Generation</text>';['A','a'].forEach((allele,index)=>{const color=index?'#c6673b':'#235b49';s+=`<polyline points="${visible.map(h=>`${x(h.generation)},${y(h[allele])}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>`;visible.forEach(h=>{s+=`<circle cx="${x(h.generation)}" cy="${y(h[allele])}" r="4.5" fill="${h.stage==='after'?color:'#fffdf7'}" stroke="${color}" stroke-width="2"><title>Generation ${h.generation}, ${h.stage} selection: ${allele} = ${h[allele].toFixed(3)}</title></circle>`;});});svg.innerHTML=s;}
+function reset(){mice=shuffle([...Array(10).fill('AA'),...Array(20).fill('Aa'),...Array(10).fill('aa')]);generation=1;removed=0;phase='ready';history=[];revealed=false;checkpointDone=false;checkpointActive=false;finalAnswered=false;$('final-feedback').textContent='';$('check-final').disabled=false;document.querySelectorAll('input[name=final-answer]').forEach(el=>{el.checked=false;el.disabled=false;});document.querySelectorAll('input[name=answer]').forEach(el=>{el.checked=false;el.disabled=false;});$('feedback').textContent='';$('continue').hidden=true;$('check-answer').disabled=false;$('genotypes').checked=false;$('toast').textContent='';record('before');render();}
+$('action').onclick=()=>{if(phase==='ready'){phase='select';render();}else if(phase==='investigate'&&!revealed){revealed=true;$('genotypes').checked=true;render();}else if(phase==='investigate'){if(mice.length<2||generation>MAX_GENERATIONS||checkpointActive)return;const parents=mice.slice();mice=Array.from({length:40},()=>offspring(parents));generation++;removed=0;revealed=false;$('genotypes').checked=false;phase='select';record('before');if(generation>MAX_GENERATIONS){phase='final';revealed=true;$('genotypes').checked=true;checkpointActive=false;$('toast').textContent='';render();$('final-checkpoint').focus();return;}if(!mice.includes('aa'))selectionFinished();if(mice.includes('aa')&&!checkpointDone){checkpointActive=true;}render();if(checkpointActive)$('checkpoint').focus();$('toast').textContent=mice.includes('aa')?'A new generation is here. White offspring have appeared!':'No white offspring this generation. Aa mice can still carry a: random inheritance does not guarantee aa offspring.';}};
+$('check-answer').onclick=()=>{const selected=document.querySelector('input[name=answer]:checked');if(!selected){$('feedback').textContent='Choose an answer first.';return;}if(selected.value==='inheritance'){$('feedback').textContent='Correct. The recessive a allele survived in black Aa mice because A masked its effect on fur colour. Aa × Aa gives a 1 in 4 chance of aa for each offspring. White offspring are possible, not guaranteed.';$('continue').hidden=false;$('check-answer').disabled=true;document.querySelectorAll('input[name=answer]').forEach(el=>el.disabled=true);}else{const hints={mutation:'The a allele was already present in the surviving population. Which black mice could carry it?',need:'Inheritance is random; offspring do not acquire an allele because they need it. Think about the alleles carried by Aa parents.',dominance:'A remains dominant. White fur still requires aa. How could an offspring inherit two a alleles?'};$('feedback').textContent=hints[selected.value]+' Try again.';}};
+$('continue').onclick=()=>{checkpointDone=true;checkpointActive=false;render();$('habitat').querySelector('button')?.focus();};
+$('check-final').onclick=()=>{if(phase!=='final'||finalAnswered)return;const selected=document.querySelector('input[name=final-answer]:checked');if(!selected){$('final-feedback').textContent='Choose an answer first.';return;}if(selected.value==='protection'){finalAnswered=true;$('final-feedback').textContent='Correct! The effect of recessive a is masked in black Aa mice. These mice survive and can pass a to their offspring. Heterozygote protection helps maintain genetic variation, even when aa individuals are repeatedly removed. It does not ensure persistence: a can still be lost by chance.';$('check-final').disabled=true;document.querySelectorAll('input[name=final-answer]').forEach(el=>el.disabled=true);render();}else{const hints={new:'The a allele can already be present in black Aa mice. Reproduction passes on existing alleles; this model has no mutation.',removal:'Selection removes white aa individuals. Black Aa mice survive with their a allele.',dominant:'A remains dominant throughout. Think about which black genotype can carry a.'};$('final-feedback').textContent=hints[selected.value]+' Try again.';}};
+$('reset').onclick=reset;$('genotypes').onchange=render;$('hide').onchange=render;reset();
+</script></body></html>
