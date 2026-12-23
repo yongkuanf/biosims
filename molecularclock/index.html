@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One gene, different evolutionary paths</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ee;color:#203d38;font:16px system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:28px}h1{font:700 clamp(25px,4vw,36px) Georgia;margin:0 0 8px}p{line-height:1.5}.sub{margin:0;color:#5c716a}.panel{background:white;border:1px solid #dbe4db;border-radius:20px;padding:22px;margin-top:20px}.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button{font:600 15px system-ui;border:1px solid #b8ccc1;border-radius:10px;background:#edf3ed;color:#23463d;padding:11px 17px;cursor:pointer}button.primary{background:#285b4b;color:white}button:disabled{opacity:.45;cursor:default}.badge{margin-left:auto;background:#e6eee4;padding:10px 16px;border-radius:10px;font-weight:750}.steps{display:flex;gap:5px;margin-top:17px}.steps span{height:6px;flex:1;background:#e6ebe5;border-radius:4px}.steps .done{background:#598876}#scene{width:100%;height:auto;display:block;min-width:1000px}.scroll{overflow-x:auto}.edge{stroke:#dce5db;stroke-width:8;fill:none;stroke-linecap:round}.edge.active{stroke:#65917d;animation:draw .7s ease-out}.edge.highlight{stroke:#d6a543}.node{fill:#edf3eb;stroke:#9ab6a6;stroke-width:2}.node.selected{fill:#fff0c9;stroke:#bf8f29;stroke-width:3}.label{font:700 15px system-ui;fill:#25473c}.tiny{font:12px system-ui;fill:#64776e}.base{font:700 12px ui-monospace,monospace;fill:#244139}.seq{animation:appear .6s}.mut{stroke:#bd830c;stroke-width:2;animation:pulse 1.5s 2}.status{min-height:54px;background:#f1f5ed;border-left:4px solid #6d947f;padding:12px 15px;margin-top:10px;line-height:1.5}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#607269}.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}.compare{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.compare button.on{background:#fff0c9;border-color:#bd8c29}.alignment{overflow:auto}.row{display:flex;align-items:center;gap:5px;margin:8px 0;width:max-content}.row strong{width:88px}.tile{width:32px;height:35px;display:grid;place-items:center;border-radius:6px;font:700 18px monospace;border:2px solid transparent}.tile.diff{border-color:#b77e17;box-shadow:0 0 0 1px #fff}.result{font-size:18px;line-height:1.5;margin-top:15px}.note{font-size:13px;color:#63746b}h2{font-size:20px;margin:0 0 12px}@keyframes appear{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}@keyframes pulse{50%{filter:brightness(1.2);stroke-width:4}}@keyframes draw{from{opacity:0}to{opacity:1}}@media(max-width:600px){main{padding:16px}.panel{padding:14px}.badge{margin-left:0}.tile{width:26px}}
+</style>
+<main><h1>One gene, different evolutionary paths</h1><p class="sub">Follow the same short DNA sequence from Time 0 to Time 4. In this model, lineages split only at Times 1 and 3. One DNA base changes at each step after Time 0, even when no lineage splits.</p>
+<section class="panel"><div class="controls"><button id="play" class="primary">▶ Play</button><button id="next">Next time level →</button><button id="reset">↺ Replay</button><button id="newRun">New random run</button><label>Speed <select id="speed"><option value="3600">Slow</option><option value="2300" selected>Normal</option><option value="1300">Fast</option></select></label><span class="badge" id="badge"></span></div><div class="steps" id="steps"></div><div class="scroll"><svg id="scene" viewBox="0 0 1180 850" role="img" aria-label="Evolutionary tree with DNA sequences"></svg></div><div class="legend"><span><i class="dot" style="background:#e2e6e3"></i>Ancestral base</span><span><i class="dot" style="background:#d5b8ed"></i>Colour = one mutation event</span><span>Descendants retain the same mutation colour. Letters show the nucleotide.</span></div><div id="status" class="status" aria-live="polite"></div></section>
+<section class="panel" id="comparison" hidden><h2>How similar are the descendant species?</h2><p>Select two species. Their shared ancestor and connecting branches will be highlighted.</p><div id="choices" class="compare"></div><div class="alignment" id="alignment"></div><div id="result" class="result" aria-live="polite"></div></section>
+<p class="note">A simplified model: the five snapshots show the order of events, not five generations or fixed intervals. Only base substitutions that became established in a lineage are shown. Real mutations do not occur at fixed intervals. To make this model easier to trace, each run uses exactly one substitution per step and never changes the same position twice. Each major branch gains one substitution before its two descendants split, and one of those descendants gains another substitution after the split. This deliberately makes sister species more similar in every run. Each row is a snapshot of lineages at that time; rows are not separate generations. ★ marks the selected pair’s most recent common ancestor. The short sequence is illustrative, not a real gene. More recent common ancestry generally predicts greater sequence similarity; individual genes can vary.</p></main>
+<script>
+const ancestralColor='#e2e6e3';
+const mutationColors=['#d5b8ed','#9edcd3','#f1c38d','#a9cbee'];
+const ancestral='ATGCCATGACTG';
+const tree={
+root:{x:640,y:65,t:1,label:'Ancestral species'},
+l2:{x:380,y:220,t:2,label:'Lineage 1',parent:'root'},r2:{x:900,y:220,t:2,label:'Lineage 2',parent:'root'},
+l3:{x:380,y:375,t:3,label:'Lineage 1',parent:'l2'},r3:{x:900,y:375,t:3,label:'Lineage 2',parent:'r2'},
+A4:{x:250,y:530,t:4,label:'Lineage A',parent:'l3'},B4:{x:510,y:530,t:4,label:'Lineage B',parent:'l3'},C4:{x:770,y:530,t:4,label:'Lineage C',parent:'r3'},D4:{x:1030,y:530,t:4,label:'Lineage D',parent:'r3'},
+A:{x:250,y:705,t:5,label:'Species A',parent:'A4'},B:{x:510,y:705,t:5,label:'Species B',parent:'B4'},C:{x:770,y:705,t:5,label:'Species C',parent:'C4'},D:{x:1030,y:705,t:5,label:'Species D',parent:'D4'}};
+const messages=[
+'The ancestral species starts with this sequence. No mutations are introduced at Time 0.',
+'Speciation: the ancestral lineage splits into two. Both inherit its sequence before the new substitution occurs.',
+'No speciation: the same two lineages continue without splitting.',
+'Speciation: both lineages split, giving four lineages. Descendants inherit their parent’s sequence, including any earlier substitutions. Splitting itself does not change a base.',
+'No speciation: the same four lineages continue to the present. Compare two species below.'];
+function generateRun(random=Math.random){
+ const pick=xs=>xs[Math.floor(random()*xs.length)];
+ const unused=[...ancestral].map((_,i)=>i);
+ // One shared substitution per major branch before its sister pair splits,
+ // then one private substitution per sister pair. Unique sites prevent cancellation.
+ const firstShared=pick(['l2','r2']);
+ const firstPrivate=pick(['A4','B4','C4','D4']);
+ const oppositePair=firstPrivate[0]==='A'||firstPrivate[0]==='B'?['C','D']:['A','B'];
+ const targets=[null,null,firstShared,firstShared==='l2'?'r3':'l3',firstPrivate,pick(oppositePair)];
+ const run={root:{...tree.root,s:ancestral,colors:Array(ancestral.length).fill(ancestralColor)}};
+ for(let t=2;t<=5;t++){
+  const level=Object.keys(tree).filter(id=>tree[id].t===t);
+  for(const id of level){
+   const parent=run[tree[id].parent];
+   run[id]={...tree[id],s:parent.s,colors:[...parent.colors]};
+  }
+  const n=run[targets[t]],i=pick(unused),from=n.s[i],to=pick([...'ACGT'].filter(base=>base!==from));
+  unused.splice(unused.indexOf(i),1);
+  n.s=n.s.slice(0,i)+to+n.s.slice(i+1);
+  n.colors[i]=mutationColors[t-2];
+  n.mut=i;
+  n.event=`Position ${i+1}: ${from} → ${to}`;
+ }
+ return run;
+}
+let nodes=generateRun(),stage=1,playing=false,timer=null,selected=[];
+const $=id=>document.getElementById(id);
+function pathTo(id){let path=[];while(id){path.push(id);id=nodes[id].parent}return path}
+function comparisonPath(){if(selected.length!==2)return {ids:[],ancestor:null};let a=pathTo(selected[0]),b=pathTo(selected[1]),ancestor=a.find(id=>b.includes(id));return {ids:[...a.slice(0,a.indexOf(ancestor)+1),...b.slice(0,b.indexOf(ancestor)+1)],ancestor}}
+function rectSeq(n,flash){const x=n.x-107,y=n.y+25;return [...n.s].map((base,i)=>{const fresh=flash&&n.mut===i&&n.t===stage;return `<text x="${x+i*18+8}" y="${y-6}" text-anchor="middle" class="tiny" style="font-size:9px">${i+1}</text><rect x="${x+i*18}" y="${y}" width="16" height="25" rx="3" fill="${n.colors[i]}">${fresh?'<animate attributeName="opacity" values="1;0.3;1" dur="0.9s" repeatCount="2"/>':''}</rect><text x="${x+i*18+8}" y="${y+17}" text-anchor="middle" class="base">${base}</text>`}).join('')}
+const timeline=[
+ ['Starting sequence','1 ancestor'],
+ ['Speciation','1 → 2 lineages'],
+ ['Mutation only','No split'],
+ ['Speciation','2 → 4 lineages'],
+ ['Mutation only','No split · Present day']
+];
+function render(flash=false){
+$('badge').textContent=`Time ${stage-1} · ${timeline[stage-1][0]}`;$('steps').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<stage?'done':''}"></span>`).join('');const cp=comparisonPath();let svg='';
+for(let t=1;t<=5;t++){const y=[65,220,375,530,705][t-1];svg+=`<rect x="0" y="${y-35}" width="1180" height="115" rx="12" fill="${t%2?'#f3f6ef':'#fbfcf8'}" opacity="${t<=stage?1:.45}"/><text x="18" y="${y}" class="label" style="font-size:20px;fill:${t<=stage?'#285b4b':'#a8b6aa'}">TIME ${t-1}</text><text x="18" y="${y+21}" class="label" style="font-size:14px">${timeline[t-1][0]}</text><text x="18" y="${y+41}" class="tiny">${timeline[t-1][1]}</text>`}
+for(const [id,n] of Object.entries(nodes)){if(n.t>stage||!n.parent)continue;const p=nodes[n.parent],hi=cp.ids.includes(id)&&cp.ids.includes(n.parent);svg+=`<path d="M${p.x},${p.y+55} L${n.x},${n.y-15}" fill="none" stroke="${hi?'#cb9b32':'#8eae9a'}" stroke-width="${hi?5:3}"/>`;if(n.event)svg+=`<rect x="${n.x-100}" y="${n.y-55}" width="200" height="24" rx="5" fill="#fff4d8"/><text x="${n.x}" y="${n.y-38}" text-anchor="middle" style="font:600 13px system-ui;fill:#88621c">${n.event}</text>`}
+for(const [id,n] of Object.entries(nodes)){if(n.t>stage)continue;svg+=`<g><circle cx="${n.x}" cy="${n.y-12}" r="5" fill="${cp.ancestor===id?'#c38c1e':'#547e66'}"/><text class="label" x="${n.x}" y="${n.y+6}" text-anchor="middle">${n.label}${cp.ancestor===id?' ★':''}</text>${rectSeq(n,flash)}</g>`}
+$('scene').innerHTML=svg;const event=Object.values(nodes).find(n=>n.t===stage&&n.event);$('status').textContent=messages[stage-1]+(event?` New mutation in ${event.label}: ${event.event}.`:'');$('next').disabled=stage===5;$('play').disabled=stage===5;$('play').textContent=playing?'Ⅱ Pause':'▶ Play';$('comparison').hidden=stage!==5;if(stage===5)compare();}
+function stop(){clearTimeout(timer);timer=null;playing=false}function advance(){if(stage<5)stage++;if(stage===5)stop();render(true)}function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{advance();schedule()},Number($('speed').value))}
+$('play').onclick=()=>{if(playing)stop();else{playing=true;schedule()}render()};$('next').onclick=()=>{stop();advance()};$('reset').onclick=()=>{stop();stage=1;selected=[];render()};$('newRun').onclick=()=>{nodes=generateRun();$('reset').onclick()};$('speed').onchange=schedule;
+function compare(){$('choices').innerHTML=[...'ABCD'].map(s=>`<button data-id="${s}" class="${selected.includes(s)?'on':''}" aria-pressed="${selected.includes(s)}">Species ${s}</button>`).join('');$('choices').querySelectorAll('button').forEach(b=>b.onclick=()=>{let s=b.dataset.id;if(selected.includes(s))selected=selected.filter(x=>x!==s);else{if(selected.length===2)selected.shift();selected.push(s)}render()});
+if(selected.length<2){$('alignment').innerHTML='';$('result').textContent='Choose two species to compare their sequences.';return}const [a,b]=selected,diff=[...nodes[a].s].map((c,i)=>c!==nodes[b].s[i]);$('alignment').innerHTML=selected.map(s=>`<div class="row"><strong>Species ${s}</strong>${[...nodes[s].s].map((c,i)=>`<span class="tile ${diff[i]?'diff':''}" style="background:${nodes[s].colors[i]}">${c}</span>`).join('')}</div>`).join('');let close=('AB'.includes(a)&&'AB'.includes(b))||('CD'.includes(a)&&'CD'.includes(b));$('result').innerHTML=`<strong>${diff.filter(Boolean).length} differences out of 12 positions.</strong><br>${close?'These species share a more recent common ancestor: ancestral lineage '+('AB'.includes(a)?'1':'2')+'. In this model they share the substitution from that lineage; only one gained a further substitution after the split.':'These species share the original ancestral species as their most recent common ancestor. Their lineages have been separate for longer.'}`;}
+render();
+</script></html>
